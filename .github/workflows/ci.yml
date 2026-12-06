@@ -50,17 +50,29 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
+            libopus0 \
             libegl1 \
             libgl1 \
+            libgbm1 \
+            libdrm2 \
             libxcb-cursor0 \
             libxkbcommon-x11-0 \
             libdbus-1-3 \
             libnss3 \
+            libatk1.0-0t64 \
+            libatk-bridge2.0-0t64 \
+            libcups2t64 \
+            libatspi2.0-0t64 \
             libxcomposite1 \
             libxdamage1 \
+            libxfixes3 \
             libxrandr2 \
             libxtst6 \
-            libasound2t64
+            libasound2t64 \
+            libxslt1.1 \
+            liblcms2-2 \
+            libsnappy1v5 \
+            libpci3
 
       - name: Set up Python 3.13
         uses: actions/setup-python@v5

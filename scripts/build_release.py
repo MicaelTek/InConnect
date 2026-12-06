@@ -274,6 +274,18 @@ def _restore_user_data(dist_folder: Path, backup_dir: Path, moved: list[str]) ->
             shutil.move(str(src), str(dst))
 
 
+def verificar_webengine_disponivel() -> None:
+    """Garante falha rápida caso o wheel do QtWebEngine não esteja disponível no Python atual."""
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    try:
+        from PySide6 import QtWebEngineCore, QtWebEngineWidgets  # noqa: F401
+    except Exception as exc:
+        raise RuntimeError(
+            "PySide6.QtWebEngineWidgets não está disponível neste ambiente Python "
+            f"({platform.system()} {platform.machine()}): {exc}"
+        ) from exc
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Compila e empacota o InConnect.")
     parser.add_argument(
@@ -288,6 +300,7 @@ def main() -> int:
     )
     args = parser.parse_args()
 
+    verificar_webengine_disponivel()
     ico_path, icns_path = gerar_icones(SVG_LOGO, BUILD_DIR / "icons")
     with tempfile.TemporaryDirectory(prefix="inconnect_user_backup_") as backup_tmp:
         backup_dir = Path(backup_tmp)

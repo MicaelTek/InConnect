@@ -42,22 +42,22 @@ jobs:
         include:
           - target: windows-x64
             os: windows-latest
-            arch: x64
+            py_arch: x64
           - target: windows-arm64
             os: windows-11-arm
-            arch: arm64
+            py_arch: x64
           - target: macos-arm64
             os: macos-15
-            arch: arm64
+            py_arch: arm64
           - target: macos-x64
             os: macos-15-intel
-            arch: x64
+            py_arch: x64
           - target: linux-x64
             os: ubuntu-24.04
-            arch: x64
+            py_arch: x64
           - target: linux-arm64
             os: ubuntu-24.04-arm
-            arch: arm64
+            py_arch: arm64
 
     steps:
       - name: Checkout repository
@@ -69,23 +69,35 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             zip \
+            libopus0 \
             libegl1 \
             libgl1 \
+            libgbm1 \
+            libdrm2 \
             libxcb-cursor0 \
             libxkbcommon-x11-0 \
             libdbus-1-3 \
             libnss3 \
+            libatk1.0-0t64 \
+            libatk-bridge2.0-0t64 \
+            libcups2t64 \
+            libatspi2.0-0t64 \
             libxcomposite1 \
             libxdamage1 \
+            libxfixes3 \
             libxrandr2 \
             libxtst6 \
-            libasound2t64
+            libasound2t64 \
+            libxslt1.1 \
+            liblcms2-2 \
+            libsnappy1v5 \
+            libpci3
 
-      - name: Set up Python 3.13 (${{ matrix.arch }})
+      - name: Set up Python 3.13 (${{ matrix.py_arch }})
         uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-          architecture: ${{ matrix.arch }}
+          architecture: ${{ matrix.py_arch }}
           cache: "pip"
           cache-dependency-path: |
             requirements.txt
@@ -144,7 +156,7 @@ jobs:
             | Sistema | Arquitetura | Arquivo |
             | --- | --- | --- |
             | Windows | 64-bit Intel/AMD (`x64`) | `InConnect-windows-x64.zip` |
-            | Windows | 64-bit ARM / Snapdragon (`arm64`) | `InConnect-windows-arm64.zip` |
+            | Windows | 64-bit ARM / Snapdragon (`arm64` via Prism) | `InConnect-windows-arm64.zip` |
             | macOS | Apple Silicon M1–M4 (`arm64`) | `InConnect-macos-arm64.zip` |
             | macOS | Intel 64-bit (`x64`) | `InConnect-macos-x64.zip` |
             | Linux | 64-bit Intel/AMD (`x64`) | `InConnect-linux-x64.zip` |
