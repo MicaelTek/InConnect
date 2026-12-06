@@ -6,6 +6,8 @@
 
   <p>
     <a href="https://github.com/MicaelTek/InConnect/actions/workflows/ci.yml"><img src="https://github.com/MicaelTek/InConnect/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+    <a href="https://github.com/MicaelTek/InConnect/actions/workflows/codeql.yml"><img src="https://github.com/MicaelTek/InConnect/actions/workflows/codeql.yml/badge.svg" alt="CodeQL" /></a>
+    <a href="https://github.com/MicaelTek/InConnect/attestations"><img src="https://img.shields.io/badge/provenance-Sigstore%20SLSA-2ea44f" alt="Sigstore SLSA Provenance" /></a>
     <a href="https://github.com/MicaelTek/InConnect/releases"><img src="https://img.shields.io/github/v/release/MicaelTek/InConnect?color=0A66C2" alt="Release" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-informational" alt="License MIT" /></a>
     <img src="https://img.shields.io/badge/python-3.12%2B-3776AB" alt="Python 3.12+" />
@@ -92,7 +94,41 @@ Baixe o `.zip` correspondente ao seu sistema na aba [**Releases**](https://githu
 - **macOS:** para Macs com chip M1/M2/M3/M4 baixe `InConnect-macos-arm64.zip` (ou `x64` para Macs Intel mais antigos), extraia o `.zip` e abra **`InConnect.app`**.
 - **Linux:** baixe a versão `x64` (ou `arm64`), extraia o `.zip` e execute `./InConnect/InConnect`.
 
-> Requer sistema operacional **64-bit** (`x64` ou `arm64`). Os checksums de integridade estão disponíveis em `SHA256SUMS.txt` na página da Release.
+> Requer sistema operacional **64-bit** (`x64` ou `arm64`).
+
+---
+
+## Verificação de Segurança e Integridade (Livre de Vírus)
+
+- **Compilação 100% em nuvem auditável:** nenhum executável é gerado em máquina pessoal — todos os 6 pacotes `.zip` são compilados automaticamente pelos servidores isolados do **GitHub Actions** diretamente a partir do código público deste repositório.
+- **Proveniência criptográfica (Sigstore / SLSA):** cada arquivo de release possui um atestado criptográfico público na página [**Attestations**](https://github.com/MicaelTek/InConnect/attestations), comprovando matematicamente que o `.zip` corresponde exatamente ao código aberto e não foi adulterado após o build.
+- **Auditoria contínua de código (CodeQL):** todo o código Python e JavaScript passa por varredura estática automatizada do **GitHub CodeQL** a cada atualização.
+
+### Como conferir o hash SHA-256 no seu computador (opcional)
+
+Compare o código gerado abaixo com a tabela **SHA-256** exibida diretamente na página da [última Release](https://github.com/MicaelTek/InConnect/releases/latest) (ou no arquivo `SHA256SUMS.txt`):
+
+- **Windows (PowerShell):**
+  ```powershell
+  Get-FileHash .\InConnect-windows-x64.zip -Algorithm SHA256
+  ```
+- **macOS (Terminal):**
+  ```bash
+  shasum -a 256 InConnect-macos-arm64.zip
+  ```
+- **Linux (Terminal):**
+  ```bash
+  sha256sum -c SHA256SUMS.txt
+  ```
+- **Proveniência criptográfica via GitHub CLI (Sigstore):**
+  ```bash
+  gh attestation verify InConnect-windows-x64.zip --repo MicaelTek/InConnect
+  ```
+
+> *(Opcional)* Se quiser conferir em dezenas de antivírus, você também pode enviar o executável `InConnect.exe` extraído diretamente para o [VirusTotal](https://www.virustotal.com/).
+
+**Por que o Windows ou macOS pode exibir aviso de *"Editor desconhecido"*?**  
+Programas gratuitos e open-source que não compram certificados comerciais pagos (*EV Code Signing*) exibem o alerta padrão do **Windows SmartScreen** ou **macOS Gatekeeper** na primeira abertura. Após conferir o **SHA-256** oficial da Release, é seguro prosseguir (*Mais informações → Executar assim mesmo*).
 
 ---
 

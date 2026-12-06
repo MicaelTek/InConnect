@@ -135,6 +135,8 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      id-token: write
+      attestations: write
 
     steps:
       - name: Download all platform artifacts
@@ -143,12 +145,52 @@ jobs:
           path: release-assets
           merge-multiple: true
 
-      - name: Assemble SHA256SUMS.txt
+      - name: Assemble SHA256SUMS.txt and Release Notes
         working-directory: release-assets
         run: |
           cat *.sha256 | sort -k2 > SHA256SUMS.txt
           rm -f *.sha256
+          cat << 'EOF' > RELEASE_NOTES.md
+          ## InConnect — Pacotes Prontos (64-bit)
+
+          Extraia o `.zip` correspondente ao seu sistema operacional e arquitetura e execute diretamente (não requer Python nem instalação separada do navegador).
+
+          | Sistema | Arquitetura | Arquivo |
+          | --- | --- | --- |
+          | Windows | 64-bit Intel/AMD (`x64`) | `InConnect-windows-x64.zip` |
+          | Windows | 64-bit ARM / Snapdragon (`arm64` via Prism) | `InConnect-windows-arm64.zip` |
+          | macOS | Apple Silicon M1–M4 (`arm64`) | `InConnect-macos-arm64.zip` |
+          | macOS | Intel 64-bit (`x64`) | `InConnect-macos-x64.zip` |
+          | Linux | 64-bit Intel/AMD (`x64`) | `InConnect-linux-x64.zip` |
+          | Linux | 64-bit ARM (`arm64`) | `InConnect-linux-arm64.zip` |
+
+          ---
+
+          ### Integridade SHA-256 & Proveniência Criptográfica (Livre de Vírus)
+
+          Todos os pacotes desta release foram compilados **100% em nuvem** pelos servidores isolados do GitHub Actions diretamente a partir do código-fonte público (zero build manual em máquina pessoal) e possuem [Atestado Criptográfico Sigstore / SLSA](https://github.com/MicaelTek/InConnect/attestations).
+
+          #### Checksums SHA-256 oficiais (`SHA256SUMS.txt`)
+          ```text
+          EOF
+          cat SHA256SUMS.txt >> RELEASE_NOTES.md
+          cat << 'EOF' >> RELEASE_NOTES.md
+          ```
+
+          #### Como verificar no seu computador
+          - **Windows (PowerShell):** `Get-FileHash .\InConnect-windows-x64.zip -Algorithm SHA256`
+          - **macOS:** `shasum -a 256 InConnect-macos-arm64.zip`
+          - **Linux:** `sha256sum -c SHA256SUMS.txt`
+          - **Proveniência GitHub CLI (Sigstore):** `gh attestation verify InConnect-windows-x64.zip --repo MicaelTek/InConnect`
+
+          > **Nota sobre Windows SmartScreen / macOS Gatekeeper:** Aplicativos open-source gratuitos sem certificado comercial pago (EV Code Signing) podem exibir o alerta padrão de *"Editor desconhecido"* na primeira abertura. Confira o hash SHA-256 acima para confirmar que o arquivo é autêntico e íntegro.
+          EOF
           ls -lh
+
+      - name: Generate cryptographic SLSA build provenance attestation
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: "release-assets/InConnect-*.zip"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
@@ -156,18 +198,4 @@ jobs:
           files: |
             release-assets/*.zip
             release-assets/SHA256SUMS.txt
-          body: |
-            ## InConnect — Pacotes Prontos (64-bit)
-
-            Extraia o `.zip` correspondente ao seu sistema operacional e arquitetura e execute diretamente (não requer Python nem instalação separada do navegador).
-
-            | Sistema | Arquitetura | Arquivo |
-            | --- | --- | --- |
-            | Windows | 64-bit Intel/AMD (`x64`) | `InConnect-windows-x64.zip` |
-            | Windows | 64-bit ARM / Snapdragon (`arm64` via Prism) | `InConnect-windows-arm64.zip` |
-            | macOS | Apple Silicon M1–M4 (`arm64`) | `InConnect-macos-arm64.zip` |
-            | macOS | Intel 64-bit (`x64`) | `InConnect-macos-x64.zip` |
-            | Linux | 64-bit Intel/AMD (`x64`) | `InConnect-linux-x64.zip` |
-            | Linux | 64-bit ARM (`arm64`) | `InConnect-linux-arm64.zip` |
-
-            > **Nota:** Requer sistema operacional 64-bit (`x64` ou `arm64`) devido ao motor Chromium/Qt6 WebEngine embutido. Verifique a integridade dos arquivos com `SHA256SUMS.txt`.
+          body_path: release-assets/RELEASE_NOTES.md

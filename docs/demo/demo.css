@@ -337,6 +337,40 @@ body {
   color: var(--muted);
 }
 
+.trust-box {
+  margin-top: 16px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.trust-head {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.trust-head strong {
+  font-size: 13.5px;
+}
+
+.trust-head span {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.trust-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .site-footer {
   border-top: 1px solid var(--border);
   padding: 24px 0;
