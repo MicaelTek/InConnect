@@ -1,9 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none">
-  <rect x="4" y="4" width="120" height="120" rx="26" fill="#0A66C2"/>
-  <rect x="5" y="5" width="118" height="118" rx="25" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="2"/>
-  <circle cx="34" cy="34" r="9.5" fill="#FFFFFF"/>
-  <rect x="25.5" y="51" width="17" height="48" rx="4.5" fill="#FFFFFF"/>
-  <path d="M41.5 34.5C57.5 34.5 64 43 68 53" stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="4.5" stroke-linecap="round"/>
-  <path d="M55 51H71V59.5C74.6 53.7 80.7 49.5 89.2 49.5C101.8 49.5 107 58.2 107 72.5V99H90V75.2C90 68.5 87.6 64 81.4 64C75.2 64 72 68.4 72 75.2V99H55V51Z" fill="#FFFFFF"/>
-  <circle cx="98.5" cy="34" r="5" fill="#FFFFFF" fill-opacity="0.85"/>
+  <defs>
+    <linearGradient id="bg3" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0E76DC"/>
+      <stop offset="100%" stop-color="#0855A3"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#bg3)"/>
+  <rect x="5" y="5" width="118" height="118" rx="27" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="2"/>
+  <circle cx="35" cy="35" r="9.5" fill="#FFFFFF"/>
+  <rect x="27" y="53" width="16" height="45" rx="8" fill="#FFFFFF"/>
+  <path d="M58 49 A25 25 0 0 1 58 79" stroke="#FFFFFF" stroke-width="8.5" stroke-linecap="round"/>
+  <path d="M74 37 A44 44 0 0 1 74 91" stroke="#FFFFFF" stroke-opacity="0.82" stroke-width="8.5" stroke-linecap="round"/>
+  <path d="M90 25 A63 63 0 0 1 90 103" stroke="#FFFFFF" stroke-opacity="0.52" stroke-width="8.5" stroke-linecap="round"/>
 </svg>
