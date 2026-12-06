@@ -2,6 +2,21 @@
 
 Todas as mudanças notáveis deste projeto serão documentadas neste arquivo.
 
+## [1.1.0] - 2026-12-06
+
+### Adicionado
+- Suporte nativo direto para planilhas **Excel (`.xlsx`)**, **LibreOffice Calc (`.ods`)**, **`.csv`**, **`.tsv`** e **`.txt`** (incluindo UTF-16LE e `cp1252`/Excel Brasil) sem dependências externas adicionais.
+- Extração automática de hiperlinks clicáveis (`Ctrl+K` / `<hyperlinks>` / `=HYPERLINK(...)` / `<text:a xlink:href>`) em `.xlsx`, `.ods` e Google Sheets (com fallback automático para exportação `.xlsx`).
+- Seleção automática da aba contendo perfis do LinkedIn em planilhas com múltiplas abas.
+- Detecção automática de linha de cabeçalho (ignora banners/títulos acima da tabela) e suporte a planilhas **sem linha de cabeçalho** sem perder o primeiro contato.
+- Expansão de sinônimos para detecção de coluna de nome (`Contato`, `Candidato`, `Lead`, `Pessoa`, `First Name`, etc.) com desambiguação contra colunas como `Company Name` / `Empresa`.
+- Suporte a links *"Publicados na Web"* do Google Sheets (`/spreadsheets/d/e/.../pub`) e URLs coladas sem `https://`.
+
+### Segurança e Correções
+- Parser XML/ZIP endurecido em `inconnect/spreadsheets.py` com bloqueio de DTD/XXE via Expat, proteção contra Zip-Slip e limite de descompactação (40 MB).
+- Proteção SSRF restrita ao host `docs.google.com` na sincronização do Google Sheets.
+- Corrigido comportamento em que sincronizar Google Sheets após selecionar uma planilha local externa podia sobrescrever o arquivo externo do usuário.
+
 ## [1.0.0] - 2026-12-06
 
 ### Adicionado

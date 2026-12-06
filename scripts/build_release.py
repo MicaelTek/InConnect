@@ -27,6 +27,7 @@ PRESERVED_USER_ITEMS = (
     "logs",
     ".env",
     "linkedin_network.csv",
+    "linkedin_network.xlsx",
 )
 
 EXCLUDED_MODULES = (

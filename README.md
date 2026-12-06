@@ -44,8 +44,8 @@ O **InConnect** resolve isso de forma simples e natural: é um programa para com
 1. **Baixe e abra o programa:** vá até a seção [**Downloads prontos**](#downloads-prontos-sem-instalar-nada), baixe o arquivo `.zip` do seu sistema (Windows, macOS ou Linux), extraia a pasta toda e abra o **InConnect**. Não precisa instalar Python nem usar terminal.
 2. **Entre no seu LinkedIn:** no lado direito da janela do programa, faça login normalmente na sua conta do LinkedIn. Você só precisa fazer isso na primeira vez — sua sessão fica salva no computador.
 3. **Carregue sua planilha de contatos:** na seção **Planilha de contatos**, escolha uma das duas opções:
-   - **Google Sheets:** compartilhe sua planilha como *"Qualquer pessoa com o link pode ler"*, cole o link no campo e clique em **Sincronizar**; ou
-   - **Arquivo CSV:** clique na aba **Arquivo CSV** e depois em **Escolher .csv** para selecionar um arquivo salvo do Excel ou Planilhas no seu computador.
+   - **Google Sheets:** compartilhe sua planilha como *"Qualquer pessoa com o link pode ler"* (ou use um link *"Publicado na Web"*), cole o link no campo e clique em **Sincronizar**; ou
+   - **Arquivo local:** clique na aba **Arquivo local** e depois em **Escolher planilha** para abrir direto um arquivo do **Excel (`.xlsx`)**, **LibreOffice Calc (`.ods`)**, **CSV (`.csv`)** ou texto tabulado (`.tsv`/`.txt`) do seu computador.
 4. **Configure o ritmo e sua mensagem:**
    - Em **Limite e cadência**, escolha quantos convites enviar hoje (**1 a 10**) e o **Período entre disparos** (por exemplo, *A cada 1h*).
    - Em **Mensagem e IA local**, escreva sua nota usando `{primeiro_nome}` para o programa preencher automaticamente o primeiro nome de cada contato (ex.: `Olá, {primeiro_nome}! Vi que atuamos na mesma área e gostaria de me conectar por aqui.`).
@@ -54,9 +54,11 @@ O **InConnect** resolve isso de forma simples e natural: é um programa para com
 
 ---
 
-## Como preparar sua planilha (Google Sheets ou Excel/CSV)
+## Como preparar sua planilha (Excel, Google Sheets, LibreOffice ou CSV)
 
-Sua planilha só precisa ter uma coluna com o **link do perfil do LinkedIn** e, opcionalmente, uma coluna com o **nome** da pessoa:
+Você não precisa converter nem reformatar sua planilha antes de abrir no InConnect. Ele aceita **`.xlsx` (Excel direto)**, **`.ods` (LibreOffice Calc)**, **`.csv` / `.tsv` / `.txt`** e links do **Google Sheets** (inclusive links *"Publicados na Web"*).
+
+Basta ter uma coluna com o **link do perfil do LinkedIn** e, opcionalmente, uma coluna com o **nome** da pessoa:
 
 | NOME | LINK |
 | --- | --- |
@@ -64,7 +66,8 @@ Sua planilha só precisa ter uma coluna com o **link do perfil do LinkedIn** e, 
 | Lucas Mendes | `https://www.linkedin.com/in/lucas-mendes-dev/` |
 | Marina Costa | `https://www.linkedin.com/in/marina-costa-data/` |
 
-- O programa reconhece automaticamente colunas chamadas `Nome`, `Name`, `Aluno` ou `Participante`, e links em colunas como `Link`, `LinkedIn`, `URL` ou `Perfil`.
+- **Funciona mesmo com planilhas "bagunçadas":** ignora títulos/banners no topo, escolhe automaticamente a aba certa em planilhas com várias abas, lê **links clicáveis (`Ctrl+K` / `=HYPERLINK(...)`)** mesmo quando a célula diz só *"Ver perfil"* ou está aplicada direto no nome da pessoa, e funciona até se você não colocar linha de cabeçalho.
+- **Reconhecimento inteligente de colunas:** detecta automaticamente títulos como `Nome`, `Nome Completo`, `First Name`, `Contato`, `Candidato`, `Lead`, `Aluno`, `Participante`, `Pessoa` ou `Membro` (sem confundir com colunas como `Empresa`/`Company Name` ou `Cargo`).
 - **Dica sobre tamanho da mensagem:** contas gratuitas do LinkedIn aceitam notas de até **200 caracteres** (e até **300** no Premium) — o contador no painel avisa em tempo real.
 - Quer testar ou usar como modelo? Veja a planilha de exemplo em [`examples/sample_network.csv`](examples/sample_network.csv).
 
@@ -114,6 +117,7 @@ Sim. O histórico de contatos já processados fica salvo na pasta do programa, e
 ### Destaques de engenharia
 
 - **Desktop Split-View nativo:** construído com `PySide6` + `QtWebEngine` e driver DOM thread-safe (`QtWebViewDriver`) com suporte a Shadow DOM (`#interop-outlet`) do LinkedIn.
+- **Leitor universal de planilhas endurecido:** suporte nativo a `.xlsx`, `.ods`, `.csv`, `.tsv` e `.txt` em Python puro (sem dependências extras), com extração de hiperlinks, multi-abas, detecção de cabeçalho e proteção contra XXE/DTD, Zip-Slip e Zip-Bomb.
 - **Segurança local-first:** BFF HTTP restrito a `127.0.0.1` com CSP estrita (`default-src 'self'`), proteção CSRF (`X-CSRF-Token`), cookies `HttpOnly; SameSite=Strict` e zero `innerHTML`/`localStorage`.
 - **Integração segura com CLIs de IA:** allow-list estrita (`agy`, `claude`, `codex`, `opencode`, `gemini`) executada com `shell=False` e diretório de trabalho isolado.
 - **Persistência confiável e notificações nativas:** estado atômico em `enviados.json` e alertas multiplataforma via `QSystemTrayIcon`.

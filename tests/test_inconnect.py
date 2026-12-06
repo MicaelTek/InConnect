@@ -4,6 +4,7 @@ import logging
 import sys
 import tempfile
 import unittest
+import zipfile
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
@@ -11,7 +12,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import bot_linkedin
-from inconnect import ai_providers, paths, webview_driver
+from inconnect import ai_providers, paths, spreadsheets, webview_driver
 from inconnect.engine import (
     ALLOWED_CADENCE_MINUTES,
     InConnectEngine,
@@ -346,6 +347,271 @@ class TestInConnectServerSecurity(unittest.TestCase):
             },
         )
         self.assertEqual(status_bad_ai, 400)
+
+
+class TestSpreadsheetCompatibilityAndSecurity(unittest.TestCase):
+    def _build_zip(self, path: Path, entries: dict[str, bytes | str]) -> Path:
+        with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            for name, content in entries.items():
+                data = content.encode("utf-8") if isinstance(content, str) else content
+                zf.writestr(name, data)
+        return path
+
+    def test_xlsx_multisheet_banner_hyperlinks_e_formula(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            xlsx_path = Path(tmpdir) / "turma_2026.xlsx"
+            self._build_zip(
+                xlsx_path,
+                {
+                    "xl/workbook.xml": """<?xml version="1.0" encoding="UTF-8"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+          xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheets>
+    <sheet name="Instrucoes" sheetId="1" r:id="rId1"/>
+    <sheet name="Participantes" sheetId="2" r:id="rId2"/>
+  </sheets>
+</workbook>""",
+                    "xl/_rels/workbook.xml.rels": """<?xml version="1.0" encoding="UTF-8"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Target="worksheets/sheet1.xml"/>
+  <Relationship Id="rId2" Target="worksheets/sheet2.xml"/>
+</Relationships>""",
+                    "xl/sharedStrings.xml": """<?xml version="1.0" encoding="UTF-8"?>
+<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <si><t>Lista Oficial - Evento 2026</t></si>
+  <si><t>Contato</t></si>
+  <si><t>Rede Social</t></si>
+  <si><r><t xml:space="preserve">Ana </t></r><r><t>Beatriz</t></r><rPh sb="0" eb="1"><t>IGNORAR</t></rPh></si>
+  <si><t>Ver perfil</t></si>
+  <si><t>Carlos Eduardo</t></si>
+  <si><t>LinkedIn</t></si>
+</sst>""",
+                    "xl/worksheets/sheet1.xml": """<?xml version="1.0" encoding="UTF-8"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <sheetData>
+    <row r="1"><c r="A1" t="inlineStr"><is><t>Leia as instrucoes antes de usar</t></is></c></row>
+  </sheetData>
+</worksheet>""",
+                    "xl/worksheets/sheet2.xml": """<?xml version="1.0" encoding="UTF-8"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+           xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheetData>
+    <row r="1"><c r="A1" t="s"><v>0</v></c></row>
+    <row r="3"><c r="A3" t="s"><v>1</v></c><c r="C3" t="s"><v>2</v></c></row>
+    <row r="4"><c r="A4" t="s"><v>3</v></c><c r="C4" t="s"><v>4</v></c></row>
+    <row r="5"><c r="A5" t="s"><v>5</v></c><c r="C5" t="str"><f>HYPERLINK("https://www.linkedin.com/in/carlos-eduardo/", "LinkedIn")</f><v>LinkedIn</v></c></row>
+  </sheetData>
+  <hyperlinks>
+    <hyperlink ref="C4" r:id="rLink1"/>
+  </hyperlinks>
+</worksheet>""",
+                    "xl/worksheets/_rels/sheet2.xml.rels": """<?xml version="1.0" encoding="UTF-8"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rLink1" Target="https://www.linkedin.com/in/ana-beatriz-demo/" TargetMode="External"/>
+</Relationships>""",
+                },
+            )
+
+            df = bot_linkedin.carregar_planilha(xlsx_path)
+            col_nome, col_link = bot_linkedin.detectar_colunas(df)
+            self.assertEqual(col_nome, "Contato")
+            self.assertEqual(col_link, "Rede Social")
+            candidatos, stats = bot_linkedin.preparar_candidatos(df, col_nome, col_link, {})
+            self.assertEqual(stats["pendentes"], 2)
+            self.assertEqual(candidatos[0]["nome"], "Ana Beatriz")
+            self.assertEqual(candidatos[0]["url"], "https://www.linkedin.com/in/ana-beatriz-demo/")
+            self.assertEqual(candidatos[1]["nome"], "Carlos Eduardo")
+            self.assertEqual(candidatos[1]["url"], "https://www.linkedin.com/in/carlos-eduardo/")
+
+    def test_xlsx_coluna_unica_nome_com_hiperlink(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            xlsx_path = Path(tmpdir) / "nomes_clicaveis.xlsx"
+            self._build_zip(
+                xlsx_path,
+                {
+                    "xl/worksheets/sheet1.xml": """<?xml version="1.0" encoding="UTF-8"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+           xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheetData>
+    <row r="1"><c r="A1" t="inlineStr"><is><t>Participante</t></is></c></row>
+    <row r="2"><c r="A2" t="inlineStr"><is><t>Marina Costa</t></is></c></row>
+  </sheetData>
+  <hyperlinks>
+    <hyperlink ref="A2" r:id="rId1"/>
+  </hyperlinks>
+</worksheet>""",
+                    "xl/worksheets/_rels/sheet1.xml.rels": """<?xml version="1.0" encoding="UTF-8"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Target="https://www.linkedin.com/in/marina-costa/" TargetMode="External"/>
+</Relationships>""",
+                },
+            )
+            df = bot_linkedin.carregar_planilha(xlsx_path)
+            col_nome, col_link = bot_linkedin.detectar_colunas(df)
+            candidatos, _ = bot_linkedin.preparar_candidatos(df, col_nome, col_link, {})
+            self.assertEqual(len(candidatos), 1)
+            self.assertEqual(candidatos[0]["nome"], "Marina Costa")
+            self.assertEqual(candidatos[0]["url"], "https://www.linkedin.com/in/marina-costa/")
+
+    def test_ods_libreoffice_com_hiperlink_e_colunas_repetidas(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            ods_path = Path(tmpdir) / "contatos.ods"
+            self._build_zip(
+                ods_path,
+                {
+                    "content.xml": """<?xml version="1.0" encoding="UTF-8"?>
+<office:document-content
+    xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+    xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0"
+    xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+    xmlns:xlink="http://www.w3.org/1999/xlink">
+  <office:body>
+    <office:spreadsheet>
+      <table:table table:name="Contatos">
+        <table:table-row>
+          <table:table-cell><text:p>Candidato</text:p></table:table-cell>
+          <table:table-cell><text:p>Perfil</text:p></table:table-cell>
+          <table:table-cell table:number-columns-repeated="1024"/>
+        </table:table-row>
+        <table:table-row>
+          <table:table-cell><text:p>Lucas Mendes</text:p></table:table-cell>
+          <table:table-cell><text:p><text:a xlink:href="https://www.linkedin.com/in/lucas-mendes/">LinkedIn</text:a></text:p></table:table-cell>
+          <table:table-cell table:number-columns-repeated="1024"/>
+        </table:table-row>
+      </table:table>
+    </office:spreadsheet>
+  </office:body>
+</office:document-content>""",
+                },
+            )
+            df = bot_linkedin.carregar_planilha(ods_path)
+            col_nome, col_link = bot_linkedin.detectar_colunas(df)
+            self.assertEqual(col_nome, "Candidato")
+            candidatos, _ = bot_linkedin.preparar_candidatos(df, col_nome, col_link, {})
+            self.assertEqual(len(candidatos), 1)
+            self.assertEqual(candidatos[0]["nome"], "Lucas Mendes")
+            self.assertEqual(candidatos[0]["url"], "https://www.linkedin.com/in/lucas-mendes/")
+
+    def test_csv_sem_cabecalho_utf16_e_desambiguacao_crm(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            base = Path(tmpdir)
+
+            # 1. CSV sem cabeçalho não perde a primeira linha
+            no_hdr = base / "sem_cabecalho.csv"
+            no_hdr.write_text(
+                "João Silva,https://www.linkedin.com/in/joao-silva/\n"
+                "Paula Dias,https://www.linkedin.com/in/paula-dias/\n",
+                encoding="utf-8",
+            )
+            df1 = bot_linkedin.carregar_planilha(no_hdr)
+            c_nome, c_link = bot_linkedin.detectar_colunas(df1)
+            cands1, _ = bot_linkedin.preparar_candidatos(df1, c_nome, c_link, {})
+            self.assertEqual(len(cands1), 2)
+            self.assertEqual(cands1[0]["nome"], "João Silva")
+
+            # 2. UTF-16LE TSV (Excel Unicode Text) + CRM Company Name vs First Name
+            tsv_crm = base / "crm_export.tsv"
+            tsv_crm.write_bytes(
+                (
+                    "Company Name\tFirst Name\tLast Name\tProfile URL\n"
+                    "Nubank\tFernanda\tAlves\thttps://www.linkedin.com/in/fernanda-alves/\n"
+                ).encode("utf-16")
+            )
+            df2 = bot_linkedin.carregar_planilha(tsv_crm)
+            c_nome2, c_link2 = bot_linkedin.detectar_colunas(df2)
+            self.assertEqual(c_nome2, "First Name")
+            self.assertEqual(c_link2, "Profile URL")
+
+    def test_google_sheets_urls_e_protecao_ssrf(self):
+        u1 = bot_linkedin.converter_url_sheets_para_csv(
+            "docs.google.com/spreadsheets/d/AbC123_xyz/edit#gid=42"
+        )
+        self.assertEqual(
+            u1, "https://docs.google.com/spreadsheets/d/AbC123_xyz/export?format=csv&gid=42"
+        )
+
+        u2 = bot_linkedin.converter_url_sheets_para_csv(
+            "https://docs.google.com/spreadsheets/d/e/2PACX-1vDemoId/pubhtml?gid=7"
+        )
+        self.assertEqual(
+            u2,
+            "https://docs.google.com/spreadsheets/d/e/2PACX-1vDemoId/pub?gid=7&single=true&output=csv",
+        )
+
+        with self.assertRaises(ValueError):
+            bot_linkedin.converter_url_sheets_para_csv("https://evil.example.com/spreadsheets/d/123")
+
+    def test_seguranca_xxe_zip_slip_xls_e_nao_sobrescrever_arquivo_externo(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            base = Path(tmpdir)
+
+            # 1. XXE / DTD bloqueado
+            xxe_xlsx = base / "xxe.xlsx"
+            self._build_zip(
+                xxe_xlsx,
+                {
+                    "xl/worksheets/sheet1.xml": (
+                        '<?xml version="1.0"?>'
+                        '<!DOCTYPE foo [<!ENTITY xxe "boom">]>'
+                        '<worksheet><sheetData><row><c><v>&xxe;</v></c></row></sheetData></worksheet>'
+                    )
+                },
+            )
+            with self.assertRaises(ValueError) as ctx_xxe:
+                bot_linkedin.carregar_planilha(xxe_xlsx)
+            self.assertIn("segurança", str(ctx_xxe.exception).lower())
+
+            # 2. Zip-Slip bloqueado
+            slip_xlsx = base / "slip.xlsx"
+            self._build_zip(
+                slip_xlsx,
+                {
+                    "../evil.xml": "<x/>",
+                    "xl/worksheets/sheet1.xml": "<worksheet/>",
+                },
+            )
+            with self.assertRaises(ValueError):
+                bot_linkedin.carregar_planilha(slip_xlsx)
+
+            # 3. Arquivo .xls legado (OLE2) retorna orientação clara
+            old_xls = base / "antigo.xls"
+            old_xls.write_bytes(spreadsheets.OLE2_XLS_MAGIC + b"\x00" * 64)
+            with self.assertRaises(ValueError) as ctx_xls:
+                bot_linkedin.carregar_planilha(old_xls)
+            self.assertIn(".xlsx", str(ctx_xls.exception))
+
+            # 4. Sincronizar Google Sheets não sobrescreve arquivo local externo do usuário
+            ext_dir = base / "external_docs"
+            ext_dir.mkdir()
+            ext_csv = ext_dir / "minha_lista_pessoal.csv"
+            ext_csv.write_text(
+                "NOME,LINK\nOriginal,https://www.linkedin.com/in/original/\n",
+                encoding="utf-8",
+            )
+            app_dir = base / "app_data"
+            app_dir.mkdir()
+            eng = InConnectEngine(base_dir=app_dir, cdp_port=None)
+            try:
+                eng.definir_arquivo_csv(str(ext_csv))
+                with patch.object(
+                    bot_linkedin,
+                    "sincronizar_sheets_inteligente",
+                    side_effect=lambda _u, d: (
+                        (d / "linkedin_network.csv").write_text(
+                            "NOME,LINK\nNovo,https://www.linkedin.com/in/novo/\n",
+                            encoding="utf-8",
+                        )
+                        and (d / "linkedin_network.csv")
+                    ),
+                ):
+                    eng.sincronizar_planilha("https://docs.google.com/spreadsheets/d/Test123/edit")
+                self.assertIn("Original", ext_csv.read_text(encoding="utf-8"))
+                self.assertEqual(eng.get_snapshot()["settings"]["csv_path"], "linkedin_network.csv")
+            finally:
+                logger = logging.getLogger("bot_linkedin")
+                for handler in list(logger.handlers):
+                    handler.close()
+                    logger.removeHandler(handler)
 
 
 if __name__ == "__main__":

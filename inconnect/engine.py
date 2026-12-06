@@ -15,13 +15,13 @@ from typing import Any, Callable
 from dotenv import load_dotenv
 
 import bot_linkedin
-from inconnect import ai_providers, webview_driver
+from inconnect import ai_providers, spreadsheets, webview_driver
 from inconnect.paths import get_data_dir
 
 ALLOWED_CADENCE_MINUTES: tuple[int, ...] = (0, 15, 30, 60, 90, 120, 180, 240)
 MIN_DAILY_LIMIT = 1
 MAX_DAILY_LIMIT = 10
-MAX_CSV_SIZE_BYTES = 10 * 1024 * 1024  # 10 MB
+MAX_CSV_SIZE_BYTES = spreadsheets.MAX_SPREADSHEET_SIZE_BYTES
 
 DEFAULT_AI_CONTEXT = (
     "Colegas de pós-graduação e área de tecnologia, tom cordial, humano e objetivo."
@@ -245,18 +245,26 @@ class InConnectEngine:
     def definir_arquivo_csv(self, caminho_arquivo: str) -> dict[str, Any]:
         alvo = Path(caminho_arquivo).resolve()
         if not alvo.is_file():
-            raise FileNotFoundError("Arquivo CSV selecionado não existe.")
-        if alvo.suffix.lower() != ".csv":
-            raise ValueError("Selecione apenas arquivos com extensão .csv.")
-        if alvo.stat().st_size > MAX_CSV_SIZE_BYTES:
-            raise ValueError("O arquivo CSV excede o limite de 10 MB.")
+            raise FileNotFoundError("Arquivo de planilha selecionado não existe.")
+        ext = alvo.suffix.lower()
+        if ext == ".xls":
+            raise ValueError(
+                "Arquivos Excel antigos (.xls 97-2003) não são suportados diretamente. "
+                "No Excel, salve como '.xlsx' ou '.csv'."
+            )
+        if ext not in spreadsheets.SUPPORTED_SPREADSHEET_EXTENSIONS:
+            raise ValueError(
+                "Formato não suportado. Escolha uma planilha .xlsx, .csv, .ods, .tsv ou .txt."
+            )
+        if alvo.stat().st_size > spreadsheets.MAX_SPREADSHEET_SIZE_BYTES:
+            raise ValueError("A planilha excede o limite de 10 MB.")
 
         with self._lock:
             self._settings["source_mode"] = "csv"
             self._settings["csv_path"] = str(alvo)
             self._salvar_configuracoes()
 
-        self._add_log("info", f"Arquivo CSV carregado: {alvo.name}")
+        self._add_log("info", f"Planilha carregada: {alvo.name}")
         self.recarregar_fila()
         return self.get_snapshot()
 
@@ -267,18 +275,17 @@ class InConnectEngine:
                 raise ValueError("Informe a URL do Google Sheets antes de sincronizar.")
             self._settings["source_mode"] = "sheet"
             self._settings["sheet_url"] = url
-            destino = bot_linkedin.resolver_caminho(
-                self._settings.get("csv_path") or "linkedin_network.csv",
-                base_dir=self.base_dir,
-            )
             self._salvar_configuracoes()
 
         self._add_log("info", "Sincronizando planilha do Google Sheets...")
         try:
-            bot_linkedin.baixar_planilha_csv(url, destino)
+            destino = bot_linkedin.sincronizar_sheets_inteligente(url, self.base_dir)
         except Exception as exc:
             self._add_log("error", f"Erro ao sincronizar planilha: {exc}")
             raise
+        with self._lock:
+            self._settings["csv_path"] = destino.name
+            self._salvar_configuracoes()
         self._add_log("info", f"Planilha sincronizada em {destino.name}.")
         self.recarregar_fila()
         return self.get_snapshot()
@@ -300,7 +307,7 @@ class InConnectEngine:
                 "sent_today": sent_today,
                 "preview": [],
                 "csv_name": csv_path.name,
-                "error": "Nenhuma planilha carregada ainda. Sincronize um link do Google Sheets ou escolha um CSV.",
+                "error": "Nenhuma planilha carregada ainda. Sincronize um link do Google Sheets ou escolha uma planilha (.xlsx, .csv, .ods).",
             }
             with self._lock:
                 self._queue_cache = resumo

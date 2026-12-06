@@ -269,7 +269,7 @@
     if (document.activeElement !== els.sheetUrlInput) {
       els.sheetUrlInput.value = cfg.sheet_url || "";
     }
-    els.csvNameLabel.textContent = queue.csv_name || cfg.csv_path || "Nenhum CSV";
+    els.csvNameLabel.textContent = queue.csv_name || cfg.csv_path || "Nenhuma planilha";
 
     if (queue.error) {
       els.queueError.textContent = queue.error;

@@ -325,9 +325,9 @@ def main() -> int:
         def selecionar_csv(self) -> None:
             caminho, _ = QFileDialog.getOpenFileName(
                 self,
-                "Selecionar planilha CSV",
+                "Selecionar planilha de contatos",
                 str(DATA_DIR),
-                "Arquivos CSV (*.csv)",
+                "Planilhas (*.xlsx *.csv *.ods *.tsv *.txt);;Excel (*.xlsx);;CSV / Texto (*.csv *.tsv *.txt);;LibreOffice Calc (*.ods)",
             )
             bridge.finish_csv_pick(caminho or None)
 

@@ -9,14 +9,18 @@ import re
 import shutil
 import sys
 import time
+import unicodedata
 import urllib.error
 import urllib.request
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 import pandas as pd
 from dotenv import load_dotenv
+
+from inconnect import spreadsheets
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -36,7 +40,8 @@ LINKEDIN_URL_RE = re.compile(
     r"(?:https?://)?(?:[a-z0-9-]+\.)?linkedin\.com/in/([A-Za-z0-9\-_%À-ÿ]+)",
     re.IGNORECASE,
 )
-SHEETS_ID_RE = re.compile(r"/spreadsheets/d/([a-zA-Z0-9-_]+)")
+SHEETS_PUB_RE = re.compile(r"/spreadsheets/d/e/([a-zA-Z0-9-_]+)")
+SHEETS_ID_RE = re.compile(r"/spreadsheets/d/(?!e/)([a-zA-Z0-9-_]+)")
 SHEETS_GID_RE = re.compile(r"(?:[?#&]gid=)(\d+)")
 
 
@@ -83,21 +88,106 @@ def resolver_caminho(caminho: str, base_dir: Path = BASE_DIR) -> Path:
     return (base_dir / p).resolve()
 
 
-def converter_url_sheets_para_csv(sheet_url: str) -> str:
-    """Converte uma URL do Google Sheets para o endpoint de exportação CSV."""
+def _normalizar_url_google_sheets(sheet_url: str) -> str:
     if not isinstance(sheet_url, str) or not sheet_url.strip():
         raise ValueError("URL do Google Sheets vazia ou inválida.")
+    texto = sheet_url.strip()
+    if texto.lower().startswith("docs.google.com/"):
+        texto = "https://" + texto
+    parsed = urlparse(texto)
+    if parsed.scheme not in {"http", "https"} or (parsed.hostname or "").lower() != "docs.google.com":
+        raise ValueError(
+            "Informe um link válido do Google Sheets (https://docs.google.com/spreadsheets/...)."
+        )
+    return texto
 
-    id_match = SHEETS_ID_RE.search(sheet_url)
+
+def converter_url_sheets_para_csv(sheet_url: str) -> str:
+    """Converte uma URL do Google Sheets (normal ou publicada na web) para exportação CSV."""
+    texto = _normalizar_url_google_sheets(sheet_url)
+    gid_match = SHEETS_GID_RE.search(texto)
+
+    pub_match = SHEETS_PUB_RE.search(texto)
+    if pub_match:
+        pub_id = pub_match.group(1)
+        if gid_match:
+            return (
+                f"https://docs.google.com/spreadsheets/d/e/{pub_id}/pub"
+                f"?gid={gid_match.group(1)}&single=true&output=csv"
+            )
+        return f"https://docs.google.com/spreadsheets/d/e/{pub_id}/pub?output=csv"
+
+    id_match = SHEETS_ID_RE.search(texto)
     if not id_match:
         raise ValueError(
             "Não foi possível extrair o ID da planilha a partir da URL informada."
         )
 
     sheet_id = id_match.group(1)
-    gid_match = SHEETS_GID_RE.search(sheet_url)
     gid = gid_match.group(1) if gid_match else "0"
     return f"https://docs.google.com/spreadsheets/d/{sheet_id}/export?format=csv&gid={gid}"
+
+
+def converter_url_sheets_para_xlsx(sheet_url: str) -> str | None:
+    """Converte uma URL do Google Sheets para exportação XLSX (preserva abas e hiperlinks)."""
+    texto = _normalizar_url_google_sheets(sheet_url)
+    pub_match = SHEETS_PUB_RE.search(texto)
+    if pub_match:
+        return f"https://docs.google.com/spreadsheets/d/e/{pub_match.group(1)}/pub?output=xlsx"
+    id_match = SHEETS_ID_RE.search(texto)
+    if not id_match:
+        return None
+    return f"https://docs.google.com/spreadsheets/d/{id_match.group(1)}/export?format=xlsx"
+
+
+def sincronizar_sheets_inteligente(sheet_url: str, base_dir: Path) -> Path:
+    """Baixa Google Sheets como CSV e faz fallback para XLSX se houver hiperlinks/abas ocultos."""
+    destino_csv = (base_dir / "linkedin_network.csv").resolve()
+    baixar_planilha_csv(sheet_url, destino_csv)
+
+    try:
+        csv_text = destino_csv.read_text(encoding="utf-8", errors="ignore")
+    except Exception:
+        csv_text = ""
+
+    if LINKEDIN_URL_RE.search(csv_text):
+        return destino_csv
+
+    xlsx_url = converter_url_sheets_para_xlsx(sheet_url)
+    if not xlsx_url:
+        return destino_csv
+
+    destino_xlsx = (base_dir / "linkedin_network.xlsx").resolve()
+    req = urllib.request.Request(
+        xlsx_url,
+        headers={
+            "User-Agent": (
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+            )
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            raw_bytes = resp.read(spreadsheets.MAX_SPREADSHEET_SIZE_BYTES + 1)
+    except Exception:
+        return destino_csv
+
+    if (
+        len(raw_bytes) <= spreadsheets.MAX_SPREADSHEET_SIZE_BYTES
+        and raw_bytes.startswith(spreadsheets.ZIP_MAGIC)
+    ):
+        tmp_path = destino_xlsx.with_suffix(".xlsx.tmp")
+        tmp_path.write_bytes(raw_bytes)
+        os.replace(tmp_path, destino_xlsx)
+        try:
+            df_test = carregar_planilha(destino_xlsx)
+            detectar_colunas(df_test)
+            return destino_xlsx
+        except Exception:
+            pass
+
+    return destino_csv
 
 
 def baixar_planilha_csv(sheet_url: str, destino_csv: Path) -> Path:
@@ -208,33 +298,42 @@ def montar_mensagem(nome: Any, template: str = DEFAULT_MENSAGEM_TEMPLATE) -> str
     return mensagem[:300]
 
 
+def _normalizar_cabecalho(header: Any) -> str:
+    decomposed = unicodedata.normalize("NFKD", str(header))
+    sem_acento = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+    return re.sub(r"\s+", " ", sem_acento).strip().lower()
+
+
 def detectar_colunas(df: pd.DataFrame) -> tuple[str | None, str]:
     """Detecta automaticamente as colunas de nome e link de perfil no DataFrame."""
     colunas = list(df.columns)
     col_nome: str | None = None
     col_link: str | None = None
 
-    nome_keywords = ("nome", "name", "aluno", "participante")
-    link_keywords = ("linkedin", "link", "url", "perfil", "profile")
+    link_keywords = ("linkedin", "link", "url", "perfil", "profile", "rede")
+    melhor_col_link: str | None = None
+    melhor_contagem = 0
+    melhor_tem_kw = False
 
     for col in colunas:
-        header = str(col).strip().lower()
-        if col_nome is None and any(k in header for k in nome_keywords):
-            col_nome = col
-        if col_link is None and any(k in header for k in link_keywords):
-            col_link = col
+        header = _normalizar_cabecalho(col)
+        tem_kw = any(k in header for k in link_keywords)
+        contagem = sum(1 for val in df[col].head(100) if limpar_url(val) is not None)
+        if contagem > melhor_contagem or (
+            contagem == melhor_contagem and contagem > 0 and tem_kw and not melhor_tem_kw
+        ):
+            melhor_contagem = contagem
+            melhor_col_link = col
+            melhor_tem_kw = tem_kw
 
-    if col_link is None:
-        melhor_col = None
-        melhor_contagem = 0
+    if melhor_contagem > 0 and melhor_col_link is not None:
+        col_link = melhor_col_link
+    else:
         for col in colunas:
-            contagem = sum(
-                1 for val in df[col].head(50) if limpar_url(val) is not None
-            )
-            if contagem > melhor_contagem:
-                melhor_contagem = contagem
-                melhor_col = col
-        col_link = melhor_col
+            header = _normalizar_cabecalho(col)
+            if any(k in header for k in ("linkedin", "link", "url", "perfil", "profile")):
+                col_link = col
+                break
 
     if col_link is None:
         raise ValueError(
@@ -242,38 +341,126 @@ def detectar_colunas(df: pd.DataFrame) -> tuple[str | None, str]:
             f"Colunas encontradas: {colunas}"
         )
 
+    non_person_tokens = (
+        "empresa",
+        "company",
+        "organizacao",
+        "organization",
+        "cargo",
+        "title",
+        "role",
+        "headline",
+        "linkedin",
+        "url",
+        "link",
+        "email",
+        "e-mail",
+        "mail",
+        "telefone",
+        "phone",
+        "celular",
+        "whatsapp",
+        "cidade",
+        "city",
+        "estado",
+        "state",
+        "pais",
+        "country",
+        "data",
+        "date",
+        "status",
+        "nota",
+        "obs",
+        "turma",
+        "curso",
+        "setor",
+        "area",
+    )
+    surname_tokens = ("sobrenome", "last name", "lastname", "surname", "apelido")
+    nome_keywords_prio = (
+        "primeiro nome",
+        "first name",
+        "firstname",
+        "nome completo",
+        "full name",
+        "fullname",
+        "nome",
+        "name",
+        "contato",
+        "contact",
+        "candidato",
+        "candidate",
+        "aluno",
+        "participante",
+        "lead",
+        "pessoa",
+        "profissional",
+        "membro",
+        "member",
+        "convidado",
+        "colega",
+        "palestrante",
+        "mentor",
+        "cliente",
+        "usuario",
+        "user",
+    )
+
+    melhor_prio: int | None = None
+    for col in colunas:
+        if col == col_link:
+            continue
+        header = _normalizar_cabecalho(col)
+        if any(tok in header for tok in non_person_tokens):
+            continue
+        if any(tok in header for tok in surname_tokens):
+            continue
+        for idx_kw, kw in enumerate(nome_keywords_prio):
+            if kw in header:
+                if melhor_prio is None or idx_kw < melhor_prio:
+                    melhor_prio = idx_kw
+                    col_nome = col
+                break
+
+    # Fallback heurístico para planilhas sem cabeçalho (ex.: COLUNA_1 | COLUNA_2)
+    if col_nome is None:
+        melhor_score = 0.0
+        for col in colunas:
+            if col == col_link:
+                continue
+            header = _normalizar_cabecalho(col)
+            if any(tok in header for tok in non_person_tokens):
+                continue
+            if any(tok in header for tok in surname_tokens):
+                continue
+
+            amostra = [str(v).strip() for v in df[col].head(40) if str(v).strip()]
+            if not amostra:
+                continue
+            validos = 0
+            for val in amostra:
+                if (
+                    "@" in val
+                    or "http" in val.lower()
+                    or "www." in val.lower()
+                    or limpar_url(val) is not None
+                    or re.fullmatch(r"[\d\W_]+", val)
+                ):
+                    continue
+                palavras = val.split()
+                if 1 <= len(palavras) <= 6 and len(val) <= 65 and extrair_primeiro_nome(val):
+                    validos += 1
+            ratio = validos / len(amostra)
+            if validos >= 1 and ratio >= 0.4 and ratio > melhor_score:
+                melhor_score = ratio
+                col_nome = col
+
     return col_nome, col_link
 
 
 def carregar_planilha(csv_path: Path) -> pd.DataFrame:
-    """Carrega o CSV tentando encodings comuns e detectando separador automaticamente."""
-    if not csv_path.exists():
-        raise FileNotFoundError(f"Arquivo CSV não encontrado: {csv_path}")
-
-    ultimo_erro: Exception | None = None
-    for encoding in ("utf-8-sig", "utf-8", "latin-1"):
-        fallback_df: pd.DataFrame | None = None
-        for kwargs in (
-            {"encoding": encoding, "sep": ","},
-            {"encoding": encoding, "sep": ";"},
-            {"encoding": encoding, "sep": None, "engine": "python"},
-        ):
-            try:
-                df = pd.read_csv(csv_path, dtype=str, keep_default_na=False, **kwargs)
-                if len(df.columns) >= 2:
-                    return df
-                if (
-                    fallback_df is None
-                    and len(df.columns) == 1
-                    and df[df.columns[0]].str.contains("linkedin.com/in/", case=False, na=False).any()
-                ):
-                    fallback_df = df
-            except Exception as exc:
-                ultimo_erro = exc
-        if fallback_df is not None:
-            return fallback_df
-
-    raise ValueError(f"Falha ao ler o CSV '{csv_path}': {ultimo_erro}")
+    """Carrega planilhas .xlsx, .ods, .csv, .tsv ou .txt com detecção inteligente."""
+    return spreadsheets.carregar_planilha_flexivel(csv_path, limpar_url_fn=limpar_url)
 
 
 def carregar_estado(state_file: Path) -> dict[str, dict[str, str]]:
