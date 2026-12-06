@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>InConnect — Demo Interativa &amp; Portfólio</title>
+  <link rel="stylesheet" href="./demo.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <img src="../../inconnect/ui/logo.svg" alt="InConnect" class="brand-icon" />
+        <span class="brand-title">InConnect</span>
+      </div>
+      <nav class="nav-links" aria-label="Navegação">
+        <a href="#demo">Demo</a>
+        <a href="#screenshots">Capturas</a>
+        <a href="#downloads">Downloads 64-bit</a>
+        <a href="https://github.com/MicaelTek/InConnect" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <button id="demo-theme-btn" class="theme-btn" type="button">Tema</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <p class="hero-kicker">Open-Source · Windows, macOS &amp; Linux (x64 &amp; ARM64)</p>
+      <h1>Networking cadenciado no LinkedIn com WebView integrado e IA local.</h1>
+      <p class="hero-copy">
+        Aplicação desktop minimalista em Python + PySide6. Importe qualquer planilha Google Sheets ou CSV,
+        escolha a CLI de IA já instalada na sua máquina (sem API keys) e configure limite diário (1–10) e
+        cadência espaçada com notificações nativas do sistema operacional.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="https://github.com/MicaelTek/InConnect/releases/latest" target="_blank" rel="noopener noreferrer">Baixar última Release</a>
+        <a class="btn btn-outline" href="https://github.com/MicaelTek/InConnect" target="_blank" rel="noopener noreferrer">Ver código-fonte</a>
+      </div>
+    </section>
+
+    <section id="demo" class="section-block">
+      <div class="section-header">
+        <h2>Simulador interativo do painel</h2>
+        <p>Experimente os sliders de proteção diária, cadência e pré-visualização de nota gerada por CLI local.</p>
+      </div>
+
+      <div class="demo-grid">
+        <div class="demo-panel">
+          <div class="control-group">
+            <div class="control-head">
+              <label for="sim-limit">Limite diário</label>
+              <span id="sim-limit-readout" class="pill">8 convites/dia</span>
+            </div>
+            <input id="sim-limit" class="slider" type="range" min="1" max="10" value="8" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-head">
+              <label for="sim-cadence">Período entre disparos</label>
+              <span id="sim-cadence-readout" class="pill">A cada 1h</span>
+            </div>
+            <input id="sim-cadence" class="slider" type="range" min="0" max="7" value="3" />
+          </div>
+
+          <div class="control-group">
+            <label for="sim-cli">CLI de IA local (sem API key)</label>
+            <select id="sim-cli" class="select-input">
+              <option value="agy">Antigravity CLI (agy)</option>
+              <option value="claude">Claude CLI (claude)</option>
+              <option value="codex">Codex CLI (codex)</option>
+              <option value="opencode">OpenCode CLI (opencode)</option>
+              <option value="gemini">Gemini CLI (gemini)</option>
+            </select>
+          </div>
+
+          <button id="sim-generate" class="btn btn-primary full-width" type="button">
+            Simular nota 1-a-1 para próximo perfil
+          </button>
+        </div>
+
+        <div class="demo-preview">
+          <div class="preview-meta">
+            <span id="sim-profile-name" class="preview-name">Ana Beatriz Souza</span>
+            <span id="sim-window-est" class="preview-est">Janela estimada: ~8h de distribuição</span>
+          </div>
+          <p id="sim-profile-role" class="preview-role">Senior Data Engineer · Distributed Systems · Python &amp; Cloud</p>
+          <div class="note-card">
+            <div id="sim-note-text" class="note-text"></div>
+            <div class="note-foot">
+              <span id="sim-cli-badge">CLI: agy</span>
+              <span id="sim-char-count">0 / 200 (compatível Free &amp; Premium)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="screenshots" class="section-block">
+      <div class="section-header">
+        <h2>Interface Dark &amp; Light</h2>
+        <p>Bordas finas de baixa opacidade, paleta monocromática e detalhes em azul LinkedIn (#0A66C2).</p>
+      </div>
+      <div class="shots-grid">
+        <figure class="shot-card">
+          <img src="../assets/inconnect-dark.png" alt="InConnect em modo escuro" />
+          <figcaption>Modo escuro — Split-View com painel minimalista e sessão integrada.</figcaption>
+        </figure>
+        <figure class="shot-card">
+          <img src="../assets/inconnect-light.png" alt="InConnect em modo claro" />
+          <figcaption>Modo claro — Alternância instantânea sem recarregar a fila.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="downloads" class="section-block">
+      <div class="section-header">
+        <h2>Downloads prontos (64-bit)</h2>
+        <p>Pacotes portáteis gerados automaticamente no GitHub Actions para Windows, macOS e Linux.</p>
+      </div>
+      <div class="download-grid">
+        <a class="dl-card" href="https://github.com/MicaelTek/InConnect/releases/latest" target="_blank" rel="noopener noreferrer">
+          <strong>Windows x64</strong>
+          <span>Intel / AMD 64-bit · InConnect-windows-x64.zip</span>
+        </a>
+        <a class="dl-card" href="https://github.com/MicaelTek/InConnect/releases/latest" target="_blank" rel="noopener noreferrer">
+          <strong>Windows ARM64</strong>
+          <span>Snapdragon / ARM 64-bit · InConnect-windows-arm64.zip</span>
+        </a>
+        <a class="dl-card" href="https://github.com/MicaelTek/InConnect/releases/latest" target="_blank" rel="noopener noreferrer">
+          <strong>macOS Apple Silicon</strong>
+          <span>M1 / M2 / M3 / M4 · InConnect-macos-arm64.zip</span>
+        </a>
+        <a class="dl-card" href="https://github.com/MicaelTek/InConnect/releases/latest" target="_blank" rel="noopener noreferrer">
+          <strong>macOS Intel</strong>
+          <span>x64 64-bit · InConnect-macos-x64.zip</span>
+        </a>
+        <a class="dl-card" href="https://github.com/MicaelTek/InConnect/releases/latest" target="_blank" rel="noopener noreferrer">
+          <strong>Linux x64</strong>
+          <span>Ubuntu / Debian / Fedora · InConnect-linux-x64.zip</span>
+        </a>
+        <a class="dl-card" href="https://github.com/MicaelTek/InConnect/releases/latest" target="_blank" rel="noopener noreferrer">
+          <strong>Linux ARM64</strong>
+          <span>aarch64 · InConnect-linux-arm64.zip</span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <span>InConnect · Licença MIT · Open-Source por MicaelTek</span>
+    </div>
+  </footer>
+
+  <script src="./demo.js"></script>
+</body>
+</html>

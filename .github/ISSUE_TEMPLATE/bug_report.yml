@@ -1,0 +1,56 @@
+name: Reportar Bug
+description: Relate um erro ou comportamento inesperado no InConnect
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por ajudar a melhorar o **InConnect**! Antes de enviar, verifique se não há dados pessoais, cookies ou links privados anexados.
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Sistema Operacional e Arquitetura
+      options:
+        - Windows x64
+        - Windows ARM64
+        - macOS Apple Silicon (ARM64)
+        - macOS Intel (x64)
+        - Linux x64
+        - Linux ARM64
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Versão do InConnect
+      placeholder: "ex.: v1.0.0 ou código-fonte (main)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: O que aconteceu?
+      description: Descreva o comportamento observado e o que você esperava.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Passos para reproduzir
+      placeholder: |
+        1. Abrir o InConnect
+        2. Carregar a planilha...
+        3. Clicar em...
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Trecho do log (remova nomes/links privados)
+      render: text

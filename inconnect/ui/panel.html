@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="csrf-token" content="__CSRF_TOKEN__" />
+  <title>InConnect Control Panel</title>
+  <link rel="stylesheet" href="/panel.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <img src="/logo.svg" alt="InConnect" class="brand-logo" />
+        <div class="brand-text">
+          <span class="brand-name">InConnect</span>
+          <span class="brand-sub">Networking em cadência</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span id="status-pill" class="status-pill" data-state="idle">
+          <span class="status-dot"></span>
+          <span id="status-pill-text">Pronto</span>
+        </span>
+        <button id="theme-toggle" class="icon-btn" type="button" title="Alternar tema claro/escuro" aria-label="Alternar tema">
+          <span id="theme-icon">◐</span>
+        </button>
+      </div>
+    </header>
+
+    <div id="global-loader" class="loading-rail" aria-hidden="true">
+      <div class="loading-rail-bar"></div>
+    </div>
+
+    <main class="content">
+      <!-- Progresso do dia -->
+      <section class="panel-section progress-section">
+        <div class="progress-head">
+          <div>
+            <div class="metric-label">Envios de hoje</div>
+            <div class="metric-value">
+              <span id="sent-today">0</span>
+              <span class="metric-sep">/</span>
+              <span id="daily-limit-display">10</span>
+            </div>
+          </div>
+          <div class="progress-meta">
+            <div id="status-message" class="status-message">Pronto para iniciar</div>
+            <div id="countdown-label" class="countdown-label hidden">Próximo disparo em 00:00</div>
+          </div>
+        </div>
+        <div class="progress-track">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+        <div class="action-row">
+          <button id="btn-start" class="btn btn-primary" type="button">
+            <span class="btn-spinner hidden" id="start-spinner"></span>
+            <span id="btn-start-label">Iniciar envios</span>
+          </button>
+          <button id="btn-stop" class="btn btn-ghost" type="button" disabled>Parar</button>
+        </div>
+      </section>
+
+      <!-- Fonte de contatos -->
+      <section class="panel-section">
+        <div class="section-head">
+          <h2>Planilha de contatos</h2>
+          <div class="segmented" role="tablist" aria-label="Fonte de dados">
+            <button id="tab-sheet" class="seg-btn active" type="button" data-mode="sheet">Google Sheets</button>
+            <button id="tab-csv" class="seg-btn" type="button" data-mode="csv">Arquivo CSV</button>
+          </div>
+        </div>
+
+        <div id="panel-sheet" class="source-pane">
+          <div class="input-row">
+            <input
+              id="sheet-url-input"
+              class="field-input"
+              type="url"
+              placeholder="https://docs.google.com/spreadsheets/d/..."
+              autocomplete="off"
+            />
+            <button id="btn-sync-sheet" class="btn btn-secondary" type="button">
+              <span class="btn-spinner hidden" id="sync-spinner"></span>
+              <span>Sincronizar</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="panel-csv" class="source-pane hidden">
+          <div class="csv-picker-row">
+            <span id="csv-name-label" class="csv-name">linkedin_network.csv</span>
+            <button id="btn-pick-csv" class="btn btn-secondary" type="button">Escolher .csv</button>
+          </div>
+        </div>
+
+        <div id="queue-error" class="inline-alert hidden"></div>
+
+        <div class="stats-strip">
+          <div class="stat-item">
+            <span class="stat-num" id="stat-pending">0</span>
+            <span class="stat-cap">pendentes</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-num" id="stat-processed">0</span>
+            <span class="stat-cap">processados</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-num" id="stat-invalid">0</span>
+            <span class="stat-cap">ignorados</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Cadência e limite -->
+      <section class="panel-section">
+        <div class="section-head">
+          <h2>Limite e cadência</h2>
+          <span class="hint-text">Proteção diária</span>
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-head">
+            <label for="slider-limit">Limite diário</label>
+            <span id="slider-limit-value" class="slider-badge">10 convites</span>
+          </div>
+          <input id="slider-limit" class="range-slider" type="range" min="1" max="10" step="1" value="10" />
+          <div class="slider-scale">
+            <span>1</span>
+            <span>5</span>
+            <span>10 máx.</span>
+          </div>
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-head">
+            <label for="slider-cadence">Período entre disparos</label>
+            <span id="slider-cadence-value" class="slider-badge">A cada 1h</span>
+          </div>
+          <input id="slider-cadence" class="range-slider" type="range" min="0" max="7" step="1" value="3" />
+          <div class="slider-scale">
+            <span>Contínuo</span>
+            <span>1h</span>
+            <span>2h</span>
+            <span>4h</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Inteligência via CLI local -->
+      <section class="panel-section">
+        <div class="section-head">
+          <h2>Mensagem e IA local</h2>
+          <label class="switch-inline" for="toggle-note">
+            <span>Enviar nota</span>
+            <input id="toggle-note" type="checkbox" checked />
+            <span class="switch-track"></span>
+          </label>
+        </div>
+
+        <div id="note-controls" class="stack-sm">
+          <div class="field-group">
+            <label for="ai-provider-select">CLI instalada (sem API key)</label>
+            <select id="ai-provider-select" class="field-select"></select>
+          </div>
+
+          <div class="field-group">
+            <label for="ai-context-input">Contexto para a IA</label>
+            <input
+              id="ai-context-input"
+              class="field-input"
+              type="text"
+              maxlength="400"
+              placeholder="Ex.: Colegas da pós em Engenharia de Dados, tom cordial"
+            />
+          </div>
+
+          <div class="ai-row">
+            <label class="switch-inline" for="toggle-personalize">
+              <span>Personalizar 1-a-1 pelo perfil</span>
+              <input id="toggle-personalize" type="checkbox" />
+              <span class="switch-track"></span>
+            </label>
+            <button id="btn-generate-ai" class="btn btn-secondary btn-sm" type="button">
+              <span class="btn-spinner hidden" id="ai-spinner"></span>
+              <span>Gerar frase</span>
+            </button>
+          </div>
+
+          <label class="switch-inline" for="toggle-fallback-no-note">
+            <span>Fallback: enviar sem nota se limite acabar</span>
+            <input id="toggle-fallback-no-note" type="checkbox" />
+            <span class="switch-track"></span>
+          </label>
+
+          <div class="field-group">
+            <div class="label-row">
+              <label for="template-textarea">Modelo da nota</label>
+              <span id="char-count" class="char-count">0 / 200 (Free)</span>
+            </div>
+            <textarea
+              id="template-textarea"
+              class="field-textarea"
+              rows="3"
+              maxlength="300"
+              placeholder="Fala, {primeiro_nome}! ..."
+            ></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- Fila e atividade -->
+      <section class="panel-section">
+        <div class="section-head">
+          <div class="segmented" role="tablist" aria-label="Visualização da fila">
+            <button id="tab-queue" class="seg-btn active" type="button">Próximos da fila</button>
+            <button id="tab-logs" class="seg-btn" type="button">Atividade</button>
+          </div>
+        </div>
+        <ul id="queue-list" class="clean-list"></ul>
+        <ul id="log-list" class="clean-list hidden"></ul>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+
+  <script src="/panel.js"></script>
+</body>
+</html>

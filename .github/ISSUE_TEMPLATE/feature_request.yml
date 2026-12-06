@@ -1,0 +1,27 @@
+name: Sugerir Melhoria
+description: Proponha um novo recurso, provedor de CLI de IA ou melhoria de UX
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Qual problema ou necessidade isso resolve?
+      placeholder: Explique o caso de uso no dia a dia.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Solução sugerida
+      placeholder: Como você imagina essa funcionalidade no InConnect?
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribuição
+      options:
+        - label: Tenho interesse em abrir um Pull Request para implementar isso
