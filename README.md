@@ -1,7 +1,8 @@
 <div align="center">
   <img src="inconnect/ui/logo.svg" alt="InConnect" width="76" height="76" />
   <h1>InConnect</h1>
-  <p><strong>Aplicação desktop multiplataforma para networking cadenciado no LinkedIn com WebView integrado e IA local via CLI (sem API keys).</strong></p>
+  <p><strong>Amplie sua rede no LinkedIn no seu ritmo e com segurança — direto do seu computador, sem extensões invasivas e sem mensalidades.</strong></p>
+  <p>Disponível gratuitamente para Windows, macOS e Linux. Basta carregar uma planilha de contatos, escrever uma mensagem amigável e deixar o InConnect enviar os convites aos poucos ao longo do dia.</p>
 
   <p>
     <a href="https://github.com/MicaelTek/InConnect/actions/workflows/ci.yml"><img src="https://github.com/MicaelTek/InConnect/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
@@ -22,20 +23,56 @@
 
 ---
 
-## Principais recursos
+## O que é o InConnect? (Para quem é útil?)
 
-- **Janela única Split-View (`PySide6` + `QtWebEngine`):** painel minimalista à esquerda e sessão persistente do LinkedIn à direita — faça login uma vez diretamente no app.
-- **Qualquer planilha:** sincronize um link do **Google Sheets** ou selecione qualquer arquivo **`.csv`** local (veja o modelo fictício em [`examples/sample_network.csv`](examples/sample_network.csv)).
-- **IA local sem API keys:** detecta automaticamente a CLI de IA instalada no seu `PATH` (`agy`, `claude`, `codex`, `opencode` ou `gemini`) para gerar templates ou personalizar notas 1-a-1 lendo o *headline* do perfil (≤ 195 caracteres, compatível com contas gratuitas e Premium).
-- **Limite diário (1–10) + Cadência espaçada:** sliders suaves para escolher de **1 a 10 convites/dia** e distribuir os disparos (`Contínuo`, `15 min`, `30 min`, `1h`, `1h 30m`, `2h`, `3h`, `4h`) com *jitter* aleatório humano e cronômetro ao vivo.
-- **Fallback opcional e segurança:** chave dedicada **`Fallback: enviar sem nota se limite acabar`** (desligada por padrão), detecção de Shadow DOM, parada automática em login/checkpoint/limite semanal e estado atômico em `enviados.json`.
-- **Notificações nativas nos 3 sistemas:** via `QSystemTrayIcon` (Windows, macOS e Linux), podendo minimizar para a bandeja enquanto aguarda a cadência.
+Fazer networking no LinkedIn manualmente toma tempo: abrir dezenas de perfis de uma turma, evento ou mercado, clicar em *Conectar*, escrever o nome de cada pessoa sem errar e tentar lembrar para quem você já enviou convite ontem. Por outro lado, extensões de navegador que disparam dezenas de convites por minuto colocam sua conta em risco.
+
+O **InConnect** resolve isso de forma simples e natural: é um programa para computador dividido em duas metades — **um painel de controle fácil de usar à esquerda** e **o seu próprio LinkedIn à direita**.
+
+**Ideal para:** estudantes e turmas de faculdade/pós-graduação, participantes de eventos e comunidades, profissionais em busca de recolocação, recrutadores, freelancers e empreendedores.
+
+### Por que é seguro e privado?
+
+- **100% no seu computador:** sua conta e senha do LinkedIn ficam salvas apenas no seu próprio PC — nada passa por servidores externos.
+- **Ritmo humano e seguro:** você escolhe enviar de **1 a 10 convites por dia**, com intervalos naturais entre cada envio (por exemplo, a cada 30 min, 1h, 2h ou 4h).
+- **Sem convites repetidos:** o programa lembra automaticamente quem já recebeu convite, mesmo que você feche o computador e continue em outro dia.
 
 ---
 
-## Downloads prontos (Releases 64-bit)
+## Como usar em 5 passos (sem precisar programar)
 
-Baixe o `.zip` correspondente na aba [**Releases**](https://github.com/MicaelTek/InConnect/releases), extraia a pasta e abra diretamente (sem precisar instalar Python):
+1. **Baixe e abra o programa:** vá até a seção [**Downloads prontos**](#downloads-prontos-sem-instalar-nada), baixe o arquivo `.zip` do seu sistema (Windows, macOS ou Linux), extraia a pasta toda e abra o **InConnect**. Não precisa instalar Python nem usar terminal.
+2. **Entre no seu LinkedIn:** no lado direito da janela do programa, faça login normalmente na sua conta do LinkedIn. Você só precisa fazer isso na primeira vez — sua sessão fica salva no computador.
+3. **Carregue sua planilha de contatos:** na seção **Planilha de contatos**, escolha uma das duas opções:
+   - **Google Sheets:** compartilhe sua planilha como *"Qualquer pessoa com o link pode ler"*, cole o link no campo e clique em **Sincronizar**; ou
+   - **Arquivo CSV:** clique na aba **Arquivo CSV** e depois em **Escolher .csv** para selecionar um arquivo salvo do Excel ou Planilhas no seu computador.
+4. **Configure o ritmo e sua mensagem:**
+   - Em **Limite e cadência**, escolha quantos convites enviar hoje (**1 a 10**) e o **Período entre disparos** (por exemplo, *A cada 1h*).
+   - Em **Mensagem e IA local**, escreva sua nota usando `{primeiro_nome}` para o programa preencher automaticamente o primeiro nome de cada contato (ex.: `Olá, {primeiro_nome}! Vi que atuamos na mesma área e gostaria de me conectar por aqui.`).
+   - **Usar IA é opcional:** o InConnect funciona perfeitamente apenas com a mensagem escrita por você. Se você tiver alguma CLI de IA instalada no computador (`agy`, `gemini`, `claude`, `codex` ou `opencode`), também pode clicar em **Gerar frase** ou ativar **Personalizar 1-a-1 pelo perfil** sem precisar configurar ou pagar chaves de API.
+5. **Clique em "Iniciar envios":** pronto! O InConnect visita cada perfil no intervalo escolhido, envia o convite e envia notificações no seu computador. Você pode minimizar o programa para a bandeja do sistema e continuar trabalhando normalmente.
+
+---
+
+## Como preparar sua planilha (Google Sheets ou Excel/CSV)
+
+Sua planilha só precisa ter uma coluna com o **link do perfil do LinkedIn** e, opcionalmente, uma coluna com o **nome** da pessoa:
+
+| NOME | LINK |
+| --- | --- |
+| Ana Beatriz Souza | `https://www.linkedin.com/in/ana-beatriz-souza-demo/` |
+| Lucas Mendes | `https://www.linkedin.com/in/lucas-mendes-dev/` |
+| Marina Costa | `https://www.linkedin.com/in/marina-costa-data/` |
+
+- O programa reconhece automaticamente colunas chamadas `Nome`, `Name`, `Aluno` ou `Participante`, e links em colunas como `Link`, `LinkedIn`, `URL` ou `Perfil`.
+- **Dica sobre tamanho da mensagem:** contas gratuitas do LinkedIn aceitam notas de até **200 caracteres** (e até **300** no Premium) — o contador no painel avisa em tempo real.
+- Quer testar ou usar como modelo? Veja a planilha de exemplo em [`examples/sample_network.csv`](examples/sample_network.csv).
+
+---
+
+## Downloads prontos (sem instalar nada)
+
+Baixe o `.zip` correspondente ao seu sistema na aba [**Releases**](https://github.com/MicaelTek/InConnect/releases):
 
 | Sistema | Arquitetura | Pacote |
 | --- | --- | --- |
@@ -46,11 +83,42 @@ Baixe o `.zip` correspondente na aba [**Releases**](https://github.com/MicaelTek
 | Linux | 64-bit Intel/AMD (`x64`) | `InConnect-linux-x64.zip` |
 | Linux | 64-bit ARM (`arm64`) | `InConnect-linux-arm64.zip` |
 
-> Requer sistema operacional **64-bit** (`x64` ou `arm64`) por exigência do motor Chromium/Qt6 WebEngine embutido. Verifique os hashes em `SHA256SUMS.txt`.
+### Como abrir após baixar
+
+- **Windows:** na maioria dos computadores Intel/AMD, baixe `InConnect-windows-x64.zip`, clique com o botão direito → **Extrair tudo...**, abra a pasta extraída e dê dois cliques em **`InConnect.exe`**.
+- **macOS:** para Macs com chip M1/M2/M3/M4 baixe `InConnect-macos-arm64.zip` (ou `x64` para Macs Intel mais antigos), extraia o `.zip` e abra **`InConnect.app`**.
+- **Linux:** baixe a versão `x64` (ou `arm64`), extraia o `.zip` e execute `./InConnect/InConnect`.
+
+> Requer sistema operacional **64-bit** (`x64` ou `arm64`). Os checksums de integridade estão disponíveis em `SHA256SUMS.txt` na página da Release.
 
 ---
 
-## Executar a partir do código-fonte
+## Perguntas frequentes (FAQ)
+
+**O InConnect é gratuito?**  
+Sim! É 100% gratuito e de código aberto sob licença MIT.
+
+**Preciso ter alguma IA instalada para funcionar?**  
+Não. A integração com IA é totalmente opcional. Você pode escrever sua própria nota usando `{primeiro_nome}` ou desativar o envio de nota se preferir.
+
+**O que acontece se minha cota mensal de notas gratuitas do LinkedIn acabar?**  
+Por segurança, o programa **para e avisa você** em vez de mandar convites em branco sem sua permissão. Se você preferir que ele continue enviando sem nota quando a cota gratuita terminar, basta ativar a opção **`Fallback: enviar sem nota se limite acabar`**.
+
+**Posso fechar o programa e continuar amanhã?**  
+Sim. O histórico de contatos já processados fica salvo na pasta do programa, então ele sempre retoma de onde parou sem mandar convite duplicado.
+
+---
+
+## Para Desenvolvedores (Arquitetura, Código-fonte e Testes)
+
+### Destaques de engenharia
+
+- **Desktop Split-View nativo:** construído com `PySide6` + `QtWebEngine` e driver DOM thread-safe (`QtWebViewDriver`) com suporte a Shadow DOM (`#interop-outlet`) do LinkedIn.
+- **Segurança local-first:** BFF HTTP restrito a `127.0.0.1` com CSP estrita (`default-src 'self'`), proteção CSRF (`X-CSRF-Token`), cookies `HttpOnly; SameSite=Strict` e zero `innerHTML`/`localStorage`.
+- **Integração segura com CLIs de IA:** allow-list estrita (`agy`, `claude`, `codex`, `opencode`, `gemini`) executada com `shell=False` e diretório de trabalho isolado.
+- **Persistência confiável e notificações nativas:** estado atômico em `enviados.json` e alertas multiplataforma via `QSystemTrayIcon`.
+
+### Executar a partir do código-fonte
 
 ```bash
 git clone https://github.com/MicaelTek/InConnect.git
@@ -85,20 +153,18 @@ O script de linha de comando segue disponível em `bot_linkedin.py`:
 python bot_linkedin.py --csv examples/sample_network.csv --dry-run
 ```
 
----
-
-## Documentação e Portfólio
-
-- [Arquitetura & Decisões Técnicas](docs/ARCHITECTURE.md)
-- [Material de Portfólio & Página Interativa de Demo](docs/PORTFOLIO.md) (`docs/demo/index.html`)
-- [Guia de Contribuição](CONTRIBUTING.md) · [Código de Conduta](CODE_OF_CONDUCT.md) · [Segurança](SECURITY.md) · [Changelog](CHANGELOG.md)
-
-## Testes
+### Testes
 
 ```bash
 python -m unittest discover -s tests -v
 python inconnect_app.py --self-test
 ```
+
+### Documentação, Portfólio e Comunidade
+
+- [Arquitetura & Decisões Técnicas](docs/ARCHITECTURE.md)
+- [Material de Portfólio & Página Interativa de Demo](docs/PORTFOLIO.md) (`docs/demo/index.html`)
+- [Guia de Contribuição](CONTRIBUTING.md) · [Código de Conduta](CODE_OF_CONDUCT.md) · [Segurança](SECURITY.md) · [Changelog](CHANGELOG.md)
 
 ## Licença
 
