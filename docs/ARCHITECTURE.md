@@ -41,7 +41,7 @@ flowchart LR
    - [inconnect/ai_providers.py](../inconnect/ai_providers.py) detecta automaticamente binários instalados no `PATH` (`agy`, `claude`, `codex`, `opencode`, `gemini`) e executa prompts com `shell=False`, `cwd` isolado em diretório temporário e limite de caracteres compatível com contas gratuitas (`<= 200`) e Premium (`<= 300`).
 
 4. **Persistência atômica e separação de diretórios (modo fonte vs. compilado):**
-   - [inconnect/paths.py](../inconnect/paths.py) resolve assets somente leitura via `sys._MEIPASS` e dados graváveis do usuário (`enviados.json`, `ui_settings.json`, `logs/`, `perfil_inconnect_linkedin/`) em modo portátil ao lado do executável (Windows/Linux) ou `~/Library/Application Support/InConnect` no bundle `.app` do macOS.
+   - [inconnect/paths.py](../inconnect/paths.py) resolve assets somente leitura via `sys._MEIPASS` e concentra os dados graváveis do usuário (`enviados.json`, `ui_settings.json`, `logs/`, `perfil_inconnect_linkedin/`) em uma única subpasta `user_data/` ao lado do executável (Windows/Linux) ou `~/Library/Application Support/InConnect` no bundle `.app` do macOS, migrando automaticamente arquivos legados.
    - `enviados.json` é gravado atomicamente via arquivo `.tmp` + `os.replace`.
 
 5. **Pipeline de Releases Multiplataforma (6 alvos 64-bit):**

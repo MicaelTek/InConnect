@@ -21,6 +21,7 @@ DIST_DIR = ROOT_DIR / "dist"
 RELEASE_DIR = ROOT_DIR / "release"
 
 PRESERVED_USER_ITEMS = (
+    "user_data",
     "perfil_inconnect_linkedin",
     "enviados.json",
     "ui_settings.json",
@@ -158,11 +159,6 @@ def executar_pyinstaller(ico_path: Path, icns_path: Path) -> Path:
     if not out_dir.exists():
         raise FileNotFoundError(f"Diretório de saída não gerado: {out_dir}")
 
-    for doc_name in ("config.example.env", "README.md"):
-        src = ROOT_DIR / doc_name
-        if src.is_file():
-            shutil.copy2(src, out_dir / doc_name)
-
     return out_dir
 
 
@@ -265,12 +261,20 @@ def _backup_user_data(dist_folder: Path, backup_dir: Path) -> list[str]:
 
 
 def _restore_user_data(dist_folder: Path, backup_dir: Path, moved: list[str]) -> None:
-    """Restaura dados locais do usuário para dist/InConnect após gerar o ZIP limpo."""
+    """Restaura dados locais do usuário em dist/InConnect/user_data/ após gerar o ZIP limpo."""
     if not moved or not dist_folder.is_dir():
         return
+    user_data_dir = dist_folder / "user_data"
+    if "user_data" in moved:
+        src_ud = backup_dir / "user_data"
+        if src_ud.exists() and not user_data_dir.exists():
+            shutil.move(str(src_ud), str(user_data_dir))
+    user_data_dir.mkdir(parents=True, exist_ok=True)
     for name in moved:
+        if name == "user_data":
+            continue
         src = backup_dir / name
-        dst = dist_folder / name
+        dst = user_data_dir / name
         if src.exists() and not dst.exists():
             shutil.move(str(src), str(dst))
 
@@ -321,6 +325,8 @@ def main() -> int:
         finally:
             if moved_items and local_dist_dir.is_dir():
                 _restore_user_data(local_dist_dir, backup_dir, moved_items)
+            shutil.rmtree(BUILD_DIR, ignore_errors=True)
+            (ROOT_DIR / "InConnect.spec").unlink(missing_ok=True)
 
     return 0
 

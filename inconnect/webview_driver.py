@@ -9,7 +9,7 @@ import threading
 import time
 from typing import Any
 
-import bot_linkedin
+from inconnect import core as bot_linkedin
 
 _DOM_HELPERS_JS = r"""
 function __inconnectIsVisible(el) {

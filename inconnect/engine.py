@@ -14,8 +14,7 @@ from typing import Any, Callable
 
 from dotenv import load_dotenv
 
-import bot_linkedin
-from inconnect import ai_providers, spreadsheets, webview_driver
+from inconnect import ai_providers, core as bot_linkedin, spreadsheets, webview_driver
 from inconnect.paths import get_data_dir
 
 ALLOWED_CADENCE_MINUTES: tuple[int, ...] = (0, 15, 30, 60, 90, 120, 180, 240)

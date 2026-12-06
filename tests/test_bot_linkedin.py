@@ -9,7 +9,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import bot_linkedin
+from inconnect import core as bot_linkedin
 
 
 class TestBotLinkedIn(unittest.TestCase):

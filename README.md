@@ -169,28 +169,28 @@ python -m venv .venv
 **Windows (PowerShell):**
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\InConnect.bat
+.\scripts\InConnect.bat
 ```
 
 **macOS / Linux:**
 ```bash
 ./.venv/bin/python -m pip install -r requirements.txt
-chmod +x inconnect.sh && ./inconnect.sh
+chmod +x scripts/inconnect.sh && ./scripts/inconnect.sh
 ```
 
 ### Compilar executável local
 
 ```bash
-python -m pip install -r requirements-build.txt
+python -m pip install -r scripts/requirements-build.txt
 python scripts/build_release.py
 ```
 
 ### Modo CLI (opcional)
 
-O script de linha de comando segue disponível em `bot_linkedin.py`:
+O script de linha de comando segue disponível em `inconnect/core.py`:
 
 ```bash
-python bot_linkedin.py --csv examples/sample_network.csv --dry-run
+python -m inconnect.core --csv examples/sample_network.csv --dry-run
 ```
 
 ### Testes
@@ -204,7 +204,7 @@ python inconnect_app.py --self-test
 
 - [Arquitetura & Decisões Técnicas](docs/ARCHITECTURE.md)
 - [Material de Portfólio & Página Interativa de Demo](docs/PORTFOLIO.md) (`docs/demo/index.html`)
-- [Guia de Contribuição](CONTRIBUTING.md) · [Código de Conduta](CODE_OF_CONDUCT.md) · [Segurança](SECURITY.md) · [Changelog](CHANGELOG.md)
+- [Guia de Contribuição](.github/CONTRIBUTING.md) · [Código de Conduta](.github/CODE_OF_CONDUCT.md) · [Segurança](.github/SECURITY.md) · [Changelog](docs/CHANGELOG.md)
 
 ## Licença
 

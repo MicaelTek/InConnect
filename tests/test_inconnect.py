@@ -11,8 +11,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import bot_linkedin
-from inconnect import ai_providers, paths, spreadsheets, webview_driver
+from inconnect import ai_providers, core as bot_linkedin, paths, spreadsheets, webview_driver
 from inconnect.engine import (
     ALLOWED_CADENCE_MINUTES,
     InConnectEngine,
@@ -142,7 +141,18 @@ class TestInConnectCore(unittest.TestCase):
     def test_paths_e_logger_sem_stdout(self):
         self.assertFalse(paths.is_frozen())
         self.assertTrue((paths.get_bundle_dir() / "inconnect" / "ui" / "panel.html").is_file())
-        self.assertEqual(paths.get_data_dir(), Path(__file__).resolve().parents[1].resolve())
+        self.assertEqual(
+            paths.get_data_dir(),
+            (Path(__file__).resolve().parents[1] / "user_data").resolve(),
+        )
+
+        with tempfile.TemporaryDirectory() as mig_tmp:
+            legacy_root = Path(mig_tmp)
+            (legacy_root / "ui_settings.json").write_text('{"daily_limit": 5}', encoding="utf-8")
+            target_ud = legacy_root / "user_data"
+            paths.migrar_dados_legados(legacy_root, target_ud)
+            self.assertFalse((legacy_root / "ui_settings.json").exists())
+            self.assertTrue((target_ud / "ui_settings.json").is_file())
 
         with tempfile.TemporaryDirectory() as tmpdir:
             logger = logging.getLogger("bot_linkedin")

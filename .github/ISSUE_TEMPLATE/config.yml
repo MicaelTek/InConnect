@@ -4,5 +4,5 @@ contact_links:
     url: https://github.com/MicaelTek/InConnect/blob/main/docs/ARCHITECTURE.md
     about: Consulte como o InConnect funciona internamente antes de abrir uma issue.
   - name: Política de Segurança
-    url: https://github.com/MicaelTek/InConnect/blob/main/SECURITY.md
+    url: https://github.com/MicaelTek/InConnect/security/policy
     about: Para vulnerabilidades de segurança, siga o processo de divulgação responsável.

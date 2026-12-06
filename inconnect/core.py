@@ -22,7 +22,7 @@ from dotenv import load_dotenv
 
 from inconnect import spreadsheets
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parents[1]
 
 DEFAULT_MENSAGEM_TEMPLATE = (
     "Fala, {primeiro_nome}! Tudo bem? Somos colegas na pós-graduação "
@@ -1015,7 +1015,7 @@ def executar_rotina(args: argparse.Namespace, logger: logging.Logger) -> int:
                 else:
                     logger.error(
                         "Sessão do LinkedIn não autenticada em execução não interativa. "
-                        "Rode 'executar.bat --login-only' manualmente primeiro."
+                        "Rode 'python -m inconnect.core --login-only' manualmente primeiro."
                     )
                     return 2
 

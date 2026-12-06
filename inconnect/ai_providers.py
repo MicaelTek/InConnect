@@ -11,7 +11,7 @@ import tempfile
 from pathlib import Path
 from typing import Any, Callable
 
-import bot_linkedin
+from inconnect import core as bot_linkedin
 
 PROVIDER_SPECS: tuple[dict[str, str], ...] = (
     {"id": "none", "label": "Apenas template fixo", "binary": ""},
